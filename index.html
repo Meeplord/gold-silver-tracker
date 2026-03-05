@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gold & Silver Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d1117;
+      --surface:   #161b22;
+      --border:    #30363d;
+      --text:      #e6edf3;
+      --muted:     #8b949e;
+      --gold:      #d4a017;
+      --gold-dim:  #7d5e0a;
+      --silver:    #a8b2be;
+      --silver-dim:#4e5860;
+      --green:     #3fb950;
+      --red:       #f85149;
+      --radius:    12px;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    header h1 span.gold { color: var(--gold); }
+    header h1 span.silver { color: var(--silver); }
+    header p {
+      color: var(--muted);
+      font-size: 0.875rem;
+      margin-top: 6px;
+    }
+
+    /* API KEY SETUP */
+    #setup {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      max-width: 460px;
+      width: 100%;
+      margin-bottom: 24px;
+    }
+    #setup h2 { font-size: 1rem; margin-bottom: 8px; }
+    #setup p { color: var(--muted); font-size: 0.82rem; line-height: 1.5; margin-bottom: 16px; }
+    #setup a { color: var(--gold); }
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+    #api-key-input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.875rem;
+      padding: 10px 12px;
+      outline: none;
+      font-family: monospace;
+    }
+    #api-key-input:focus { border-color: var(--gold); }
+    button {
+      background: var(--gold);
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.875rem;
+      padding: 10px 18px;
+      cursor: pointer;
+      transition: opacity .15s;
+    }
+    button:hover { opacity: 0.85; }
+    #clear-key {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      padding: 6px 12px;
+      margin-top: 10px;
+    }
+
+    /* PRICE CARDS */
+    .cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      max-width: 640px;
+      width: 100%;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 500px) { .cards { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+    .card.gold-card::before  { background: var(--gold); }
+    .card.silver-card::before { background: var(--silver); }
+
+    .card-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .card.gold-card   .card-label { color: var(--gold); }
+    .card.silver-card .card-label { color: var(--silver); }
+
+    .card-symbol {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .card-price {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -1px;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .card-change {
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+    .card-change.up   { color: var(--green); }
+    .card-change.down { color: var(--red); }
+    .card-change.flat { color: var(--muted); }
+
+    .card-unit {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    /* STATUS BAR */
+    .status-bar {
+      max-width: 640px;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+      padding: 0 4px;
+      margin-bottom: 16px;
+    }
+    #status-msg { }
+    #last-updated { }
+
+    /* REFRESH BUTTON */
+    #refresh-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.82rem;
+      padding: 8px 16px;
+      margin-bottom: 36px;
+    }
+    #refresh-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    footer {
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-align: center;
+    }
+    footer a { color: var(--gold); }
+
+    /* Loading shimmer */
+    .shimmer {
+      background: linear-gradient(90deg, var(--surface) 25%, var(--border) 50%, var(--surface) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+      border-radius: 4px;
+      display: inline-block;
+      height: 1em;
+      width: 80px;
+    }
+    @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1><span class="gold">Gold</span> & <span class="silver">Silver</span> Tracker</h1>
+  <p>Live spot prices — powered by <a href="https://goldapi.io" target="_blank" style="color:var(--gold)">GoldAPI</a></p>
+</header>
+
+<!-- API key setup (shown until key is saved) -->
+<div id="setup">
+  <h2>🔑 Enter your free API key</h2>
+  <p>
+    Get a free key at <a href="https://goldapi.io" target="_blank">goldapi.io</a> — no credit card needed.
+    Free tier: 100 requests/month. Your key is stored only in your browser.
+  </p>
+  <div class="input-row">
+    <input id="api-key-input" type="password" placeholder="goldapi-xxxxxxxxxxxx-io" autocomplete="off" />
+    <button id="save-key-btn">Connect</button>
+  </div>
+  <br>
+  <button id="clear-key" style="display:none">✕ Disconnect key</button>
+</div>
+
+<!-- Price cards -->
+<div class="cards">
+  <div class="card gold-card">
+    <div class="card-label">Gold</div>
+    <div class="card-symbol">XAU / USD</div>
+    <div class="card-price" id="gold-price"><span class="shimmer"></span></div>
+    <div class="card-change flat" id="gold-change">—</div>
+    <div class="card-unit">USD per troy ounce</div>
+  </div>
+  <div class="card silver-card">
+    <div class="card-label">Silver</div>
+    <div class="card-symbol">XAG / USD</div>
+    <div class="card-price" id="silver-price"><span class="shimmer"></span></div>
+    <div class="card-change flat" id="silver-change">—</div>
+    <div class="card-unit">USD per troy ounce</div>
+  </div>
+</div>
+
+<div class="status-bar">
+  <span id="status-msg">Waiting for API key…</span>
+  <span id="last-updated"></span>
+</div>
+
+<button id="refresh-btn" disabled>↻ Refresh</button>
+
+<footer>
+  Data from <a href="https://goldapi.io" target="_blank">goldapi.io</a> · Prices indicative only · Auto-refreshes every 60s
+</footer>
+
+<script>
+  const STORAGE_KEY = 'gst_api_key';
+  const PREV_KEY    = 'gst_prev_prices';
+  const AUTO_INTERVAL = 60_000;
+
+  const setupEl      = document.getElementById('setup');
+  const keyInput     = document.getElementById('api-key-input');
+  const saveBtn      = document.getElementById('save-key-btn');
+  const clearBtn     = document.getElementById('clear-key');
+  const refreshBtn   = document.getElementById('refresh-btn');
+  const statusMsg    = document.getElementById('status-msg');
+  const lastUpdated  = document.getElementById('last-updated');
+
+  const goldPriceEl  = document.getElementById('gold-price');
+  const goldChangeEl = document.getElementById('gold-change');
+  const silverPriceEl= document.getElementById('silver-price');
+  const silverChangeEl=document.getElementById('silver-change');
+
+  let autoTimer = null;
+  let prevPrices = JSON.parse(localStorage.getItem(PREV_KEY) || '{}');
+
+  // --- Formatting ---
+  function fmt(n) {
+    if (n == null) return 'N/A';
+    return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function fmtChange(current, symbol) {
+    const prev = prevPrices[symbol];
+    if (prev == null || current == null) return { text: '—', cls: 'flat' };
+    const diff = current - prev;
+    const pct  = (diff / prev) * 100;
+    const sign = diff >= 0 ? '▲' : '▼';
+    const cls  = diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat';
+    return { text: `${sign} ${fmt(Math.abs(diff))} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`, cls };
+  }
+
+  function setChange(el, current, symbol) {
+    const { text, cls } = fmtChange(current, symbol);
+    el.textContent = text;
+    el.className = 'card-change ' + cls;
+  }
+
+  // --- API fetch ---
+  async function fetchPrice(symbol, apiKey) {
+    const res = await fetch(`https://www.goldapi.io/api/${symbol}/USD`, {
+      headers: { 'x-access-token': apiKey, 'Content-Type': 'application/json' }
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || `HTTP ${res.status}`);
+    }
+    return res.json();
+  }
+
+  async function fetchAll() {
+    const apiKey = localStorage.getItem(STORAGE_KEY);
+    if (!apiKey) return;
+
+    refreshBtn.disabled = true;
+    statusMsg.textContent = 'Fetching prices…';
+
+    try {
+      const [gold, silver] = await Promise.all([
+        fetchPrice('XAU', apiKey),
+        fetchPrice('XAG', apiKey)
+      ]);
+
+      const gPrice = gold?.price ?? null;
+      const sPrice = silver?.price ?? null;
+
+      // Update cards
+      goldPriceEl.textContent   = fmt(gPrice);
+      silverPriceEl.textContent = fmt(sPrice);
+      setChange(goldChangeEl,   gPrice,  'XAU');
+      setChange(silverChangeEl, sPrice,  'XAG');
+
+      // Save for next diff
+      if (gPrice != null) prevPrices['XAU'] = gPrice;
+      if (sPrice != null) prevPrices['XAG'] = sPrice;
+      localStorage.setItem(PREV_KEY, JSON.stringify(prevPrices));
+
+      const now = new Date().toLocaleTimeString();
+      lastUpdated.textContent  = `Updated ${now}`;
+      statusMsg.textContent    = '✓ Live';
+
+    } catch (e) {
+      statusMsg.textContent = `⚠ ${e.message}`;
+      goldPriceEl.textContent   = 'Error';
+      silverPriceEl.textContent = 'Error';
+    } finally {
+      refreshBtn.disabled = false;
+    }
+  }
+
+  // --- Key management ---
+  function applyKey(key) {
+    localStorage.setItem(STORAGE_KEY, key);
+    setupEl.style.display   = 'none';
+    clearBtn.style.display  = 'inline-block';
+    refreshBtn.disabled     = false;
+    statusMsg.textContent   = 'Key saved — fetching…';
+    fetchAll();
+    startAuto();
+  }
+
+  function clearKey() {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(PREV_KEY);
+    prevPrices = {};
+    setupEl.style.display   = '';
+    clearBtn.style.display  = 'none';
+    refreshBtn.disabled     = true;
+    statusMsg.textContent   = 'Waiting for API key…';
+    goldPriceEl.innerHTML   = '<span class="shimmer"></span>';
+    silverPriceEl.innerHTML = '<span class="shimmer"></span>';
+    goldChangeEl.textContent   = '—';
+    silverChangeEl.textContent = '—';
+    lastUpdated.textContent = '';
+    keyInput.value = '';
+    if (autoTimer) clearInterval(autoTimer);
+  }
+
+  function startAuto() {
+    if (autoTimer) clearInterval(autoTimer);
+    autoTimer = setInterval(fetchAll, AUTO_INTERVAL);
+  }
+
+  // --- Event listeners ---
+  saveBtn.addEventListener('click', () => {
+    const key = keyInput.value.trim();
+    if (!key) return;
+    applyKey(key);
+  });
+  keyInput.addEventListener('keydown', e => { if (e.key === 'Enter') saveBtn.click(); });
+  clearBtn.addEventListener('click', clearKey);
+  refreshBtn.addEventListener('click', fetchAll);
+
+  // --- Init ---
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    keyInput.value         = saved;
+    setupEl.style.display  = 'none';
+    clearBtn.style.display = 'inline-block';
+    refreshBtn.disabled    = false;
+    fetchAll();
+    startAuto();
+  }
+</script>
+</body>
+</html>
